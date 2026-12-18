@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Home from "./pages/Home";
 import TVShows from "./pages/TVShows";
 import Explore from "./pages/Explore";
@@ -11,12 +11,37 @@ import Footer from "./components/Footer";
 import CommandPalette from "./components/CommandPalette";
 import AuthModal from "./components/AuthModal";
 import { useFavorites } from "./context/FavoritesContext";
+import { useToast } from "./context/ToastContext";
 import "./App.css";
 
 function App() {
-  const { favorites, addFavorite, removeFavorite } = useFavorites();
+  const { favorites, addFavorite, toggleWatched, removeFavorite } = useFavorites();
+  const { showToast } = useToast();
   const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+
+  const handleAddFavorite = useCallback(
+    (item) => {
+      addFavorite(item);
+      const label = item?.title || item?.name || "Title";
+      showToast(`Added "${label}" to My List`, { type: "success" });
+    },
+    [addFavorite, showToast]
+  );
+
+  const handleRemoveFavorite = useCallback(
+    (id) => {
+      const removed = favorites.find((f) => f.id === id);
+      removeFavorite(id);
+      const label = removed?.title || removed?.name || "Title";
+      showToast(`Removed "${label}" from My List`, {
+        type: "info",
+        actionLabel: removed ? "Undo" : null,
+        onAction: removed ? () => addFavorite(removed) : null,
+      });
+    },
+    [favorites, removeFavorite, addFavorite, showToast]
+  );
 
   // Global Ctrl+K / Cmd+K Command Palette Shortcut listener
   useEffect(() => {
@@ -47,8 +72,8 @@ function App() {
               element={
                 <Home
                   favorites={favorites}
-                  onAddFavorite={addFavorite}
-                  onRemoveFavorite={removeFavorite}
+                  onAddFavorite={handleAddFavorite}
+                  onRemoveFavorite={handleRemoveFavorite}
                 />
               }
             />
@@ -58,8 +83,8 @@ function App() {
               element={
                 <TVShows
                   favorites={favorites}
-                  onAddFavorite={addFavorite}
-                  onRemoveFavorite={removeFavorite}
+                  onAddFavorite={handleAddFavorite}
+                  onRemoveFavorite={handleRemoveFavorite}
                 />
               }
             />
@@ -69,8 +94,8 @@ function App() {
               element={
                 <Explore
                   favorites={favorites}
-                  onAddFavorite={addFavorite}
-                  onRemoveFavorite={removeFavorite}
+                  onAddFavorite={handleAddFavorite}
+                  onRemoveFavorite={handleRemoveFavorite}
                 />
               }
             />
@@ -80,8 +105,8 @@ function App() {
               element={
                 <Roulette
                   favorites={favorites}
-                  onAddFavorite={addFavorite}
-                  onRemoveFavorite={removeFavorite}
+                  onAddFavorite={handleAddFavorite}
+                  onRemoveFavorite={handleRemoveFavorite}
                 />
               }
             />
@@ -91,7 +116,8 @@ function App() {
               element={
                 <Favorites
                   favorites={favorites}
-                  onRemoveFavorite={removeFavorite}
+                  onToggleWatched={toggleWatched}
+                  onRemoveFavorite={handleRemoveFavorite}
                 />
               }
             />
@@ -101,8 +127,10 @@ function App() {
               element={
                 <MovieDetails
                   favorites={favorites}
-                  onAddFavorite={addFavorite}
-                  onRemoveFavorite={removeFavorite}
+                  onAddFavorite={handleAddFavorite}
+                  onToggleWatched={toggleWatched}
+                  onRemoveFavorite={handleRemoveFavorite}
+                  onRequireAuth={() => setIsAuthOpen(true)}
                 />
               }
             />

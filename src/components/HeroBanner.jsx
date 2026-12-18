@@ -1,34 +1,75 @@
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { PlayIcon, PlusIcon, CheckIcon, StarIcon, InfoIcon } from "./Icons";
 
-function HeroBanner({ movie, isFav, onFavToggle, onPlayTrailer }) {
-  if (!movie) return null;
+function HeroBanner({
+  movie,
+  movies = [],
+  favorites = [],
+  isFav,
+  onFavToggle,
+  onPlayTrailer,
+}) {
+  const spotlightList = useMemo(() => {
+    if (movies && movies.length > 0) return movies.slice(0, 5);
+    return movie ? [movie] : [];
+  }, [movies, movie]);
 
-  const title = movie.title || movie.name || "Featured Title";
-  const releaseDate = movie.release_date || movie.first_air_date || "";
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (activeIndex >= spotlightList.length) {
+      setActiveIndex(0);
+    }
+  }, [spotlightList.length, activeIndex]);
+
+  useEffect(() => {
+    if (spotlightList.length <= 1 || isPaused) return undefined;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % spotlightList.length);
+    }, 7000);
+    return () => clearInterval(timer);
+  }, [spotlightList.length, isPaused]);
+
+  const activeMovie = spotlightList[activeIndex] || movie;
+  if (!activeMovie) return null;
+
+  const title = activeMovie.title || activeMovie.name || "Featured Title";
+  const releaseDate = activeMovie.release_date || activeMovie.first_air_date || "";
   const year = releaseDate ? releaseDate.slice(0, 4) : "2025";
-  const rating = movie.vote_average ? Number(movie.vote_average).toFixed(1) : "N/A";
-  const isTv = Boolean(movie.first_air_date || movie.name);
-  const detailLink = `/movie/${movie.id}${isTv ? "?type=tv" : ""}`;
+  const rating = activeMovie.vote_average
+    ? Number(activeMovie.vote_average).toFixed(1)
+    : "N/A";
+  const isTv = Boolean(activeMovie.first_air_date || activeMovie.name);
+  const detailLink = `/movie/${activeMovie.id}${isTv ? "?type=tv" : ""}`;
+  const activeIsFav =
+    favorites.length > 0
+      ? favorites.some((f) => f.id === activeMovie.id)
+      : Boolean(isFav);
 
-  const backdrop = movie.backdrop_path
-    ? `https://image.tmdb.org/t/p/original${movie.backdrop_path}`
-    : movie.poster_path
-    ? `https://image.tmdb.org/t/p/original${movie.poster_path}`
+  const backdrop = activeMovie.backdrop_path
+    ? `https://image.tmdb.org/t/p/original${activeMovie.backdrop_path}`
+    : activeMovie.poster_path
+    ? `https://image.tmdb.org/t/p/original${activeMovie.poster_path}`
     : "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1600&q=80";
 
   return (
-    <div className="hero-banner">
-      <div className="hero-backdrop-container">
+    <div
+      className="hero-banner"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className="hero-backdrop-container" key={activeMovie.id}>
         <img src={backdrop} alt={title} className="hero-backdrop-img" />
         <div className="hero-gradient-overlay" />
       </div>
 
       <div className="hero-content">
         <div className="hero-tag">
-          <span className="hero-tag-badge">TOP 10</span>
+          <span className="hero-tag-badge">TOP {activeIndex + 1}</span>
           <span className="hero-tag-text">
-            {isTv ? "#1 in TV Shows Today" : "#1 in Movies Today"}
+            {isTv ? "Trending TV Series Today" : "Trending Movie Spotlight"}
           </span>
         </div>
 
@@ -44,20 +85,20 @@ function HeroBanner({ movie, isFav, onFavToggle, onPlayTrailer }) {
           <span className="hero-meta-divider">•</span>
           <span>{year}</span>
           <span className="hero-meta-divider">•</span>
-          <span className="hero-quality-badge">{isTv ? "TV-MA" : "HD"}</span>
+          <span className="hero-quality-badge">{isTv ? "TV-MA" : "4K HDR"}</span>
         </div>
 
         <p className="hero-overview">
-          {movie.overview || "Stream trending releases and discover award-winning titles on MovieNest."}
+          {activeMovie.overview ||
+            "Stream trending releases and discover award-winning titles on MovieNest."}
         </p>
 
         <div className="hero-actions">
-          {/* Watch Trailer */}
           {onPlayTrailer && (
             <button
               type="button"
               className="hero-btn-play"
-              onClick={() => onPlayTrailer(movie)}
+              onClick={() => onPlayTrailer(activeMovie)}
               title="Watch Trailer"
             >
               <PlayIcon size={20} />
@@ -65,20 +106,22 @@ function HeroBanner({ movie, isFav, onFavToggle, onPlayTrailer }) {
             </button>
           )}
 
-          {/* More Info */}
-          <Link to={detailLink} className="hero-btn-info" title="Full details and cast">
+          <Link
+            to={detailLink}
+            className="hero-btn-info"
+            title="Full details, streaming providers & reviews"
+          >
             <InfoIcon size={19} />
             <span>More Info</span>
           </Link>
 
-          {/* Watchlist */}
           <button
             type="button"
             className="hero-btn-list"
-            onClick={() => onFavToggle(movie)}
-            title={isFav ? "In My List" : "Add to My List"}
+            onClick={() => onFavToggle(activeMovie)}
+            title={activeIsFav ? "In My List" : "Add to My List"}
           >
-            {isFav ? (
+            {activeIsFav ? (
               <>
                 <CheckIcon size={20} />
                 <span>In My List</span>
@@ -91,6 +134,20 @@ function HeroBanner({ movie, isFav, onFavToggle, onPlayTrailer }) {
             )}
           </button>
         </div>
+
+        {spotlightList.length > 1 && (
+          <div className="hero-carousel-dots" aria-label="Spotlight titles">
+            {spotlightList.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`hero-dot ${idx === activeIndex ? "active" : ""}`}
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Show spotlight ${idx + 1}: ${item.title || item.name}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ const rateLimit = require("express-rate-limit");
 const authRoutes = require("./routes/auth");
 const favoritesRoutes = require("./routes/favorites");
 const tmdbRoutes = require("./routes/tmdb");
+const reviewsRoutes = require("./routes/reviews");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 function getAllowedOrigins() {
@@ -72,6 +73,7 @@ function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/favorites", favoritesRoutes);
   app.use("/api/tmdb", tmdbRoutes);
+  app.use("/api/reviews", reviewsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

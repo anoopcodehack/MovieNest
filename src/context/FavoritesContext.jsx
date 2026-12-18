@@ -17,6 +17,7 @@ import {
   fetchFavorites,
   addFavoriteApi,
   syncFavoritesApi,
+  toggleWatchedApi,
   removeFavoriteApi,
 } from "../api/favorites";
 
@@ -101,7 +102,8 @@ export function FavoritesProvider({ children }) {
       if (!item || !item.id) return;
       if (favoritesRef.current.some((f) => f.id === item.id)) return;
 
-      const next = [item, ...favoritesRef.current];
+      const normalized = { watched: false, ...item };
+      const next = [normalized, ...favoritesRef.current];
       favoritesRef.current = next;
       setFavorites(next);
 
@@ -111,11 +113,48 @@ export function FavoritesProvider({ children }) {
       }
 
       try {
-        await addFavoriteApi(item);
+        await addFavoriteApi(normalized);
       } catch (err) {
         console.error("Failed to save favorite to server:", err);
         setFavorites((prev) => {
           const rolledBack = prev.filter((f) => f.id !== item.id);
+          favoritesRef.current = rolledBack;
+          return rolledBack;
+        });
+      }
+    },
+    [user]
+  );
+
+  const toggleWatched = useCallback(
+    async (id) => {
+      const target = favoritesRef.current.find((f) => f.id === id);
+      if (!target) return;
+
+      const nextWatched = !target.watched;
+      const next = favoritesRef.current.map((f) =>
+        f.id === id ? { ...f, watched: nextWatched } : f
+      );
+      favoritesRef.current = next;
+      setFavorites(next);
+
+      if (!user) {
+        saveFavorites(next);
+        return;
+      }
+
+      const mediaType =
+        target.media_type ||
+        (target.first_air_date || (!target.title && target.name) ? "tv" : "movie");
+
+      try {
+        await toggleWatchedApi(id, mediaType, nextWatched);
+      } catch (err) {
+        console.error("Failed to update watched status:", err);
+        setFavorites((prev) => {
+          const rolledBack = prev.map((f) =>
+            f.id === id ? { ...f, watched: target.watched } : f
+          );
           favoritesRef.current = rolledBack;
           return rolledBack;
         });
@@ -161,7 +200,7 @@ export function FavoritesProvider({ children }) {
 
   return (
     <FavoritesContext.Provider
-      value={{ favorites, syncing, addFavorite, removeFavorite }}
+      value={{ favorites, syncing, addFavorite, toggleWatched, removeFavorite }}
     >
       {children}
     </FavoritesContext.Provider>

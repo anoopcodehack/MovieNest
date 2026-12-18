@@ -17,6 +17,7 @@ const favoriteItemSchema = z.object({
   vote_average: z.coerce.number().nullable().optional(),
   runtime: z.coerce.number().int().positive().nullable().optional(),
   overview: z.string().nullable().optional(),
+  watched: z.boolean().optional(),
 });
 
 const syncSchema = z.object({
@@ -40,6 +41,7 @@ function toDbFavorite(userId, item) {
     voteAverage: item.vote_average != null ? Number(item.vote_average) : null,
     runtime: item.runtime != null ? Number(item.runtime) : null,
     overview: item.overview ?? null,
+    watched: Boolean(item.watched),
   };
 }
 
@@ -52,6 +54,7 @@ function toClientFavorite(row) {
     vote_average: row.voteAverage,
     runtime: row.runtime,
     overview: row.overview,
+    watched: Boolean(row.watched),
   };
 
   if (row.mediaType === "tv") {
@@ -107,6 +110,7 @@ router.post("/", async (req, res, next) => {
         voteAverage: data.voteAverage,
         runtime: data.runtime,
         overview: data.overview,
+        watched: data.watched,
       },
       create: data,
     });
@@ -158,6 +162,30 @@ router.post("/sync", async (req, res, next) => {
     });
 
     return res.json({ favorites: rows.map(toClientFavorite) });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.patch("/:tmdbId", async (req, res, next) => {
+  try {
+    const tmdbId = Number(req.params.tmdbId);
+    if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
+      return res.status(400).json({ error: "Invalid tmdbId" });
+    }
+    const watched = Boolean(req.body?.watched);
+    const mediaType = req.body?.media_type === "tv" ? "tv" : "movie";
+
+    const updated = await prisma.favorite.updateMany({
+      where: { userId: req.user.id, tmdbId, mediaType },
+      data: { watched },
+    });
+
+    if (updated.count === 0) {
+      return res.status(404).json({ error: "Favorite item not found" });
+    }
+
+    return res.json({ ok: true, watched });
   } catch (err) {
     return next(err);
   }

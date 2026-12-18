@@ -13,8 +13,18 @@ import {
 import { SkeletonSpinner } from "../components/Loader";
 import TrailerModal from "../components/TrailerModal";
 import PersonModal from "../components/PersonModal";
+import WatchProviders from "../components/WatchProviders";
+import ReviewsSection from "../components/ReviewsSection";
+import MovieRow from "../components/MovieRow";
+import { pushRecentlyViewed } from "../utils/recentlyViewed";
 
-function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
+function MovieDetails({
+  favorites = [],
+  onAddFavorite,
+  onToggleWatched,
+  onRemoveFavorite,
+  onRequireAuth,
+}) {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const isTv = searchParams.get("type") === "tv";
@@ -22,14 +32,12 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Trailer Modal state
   const [trailerData, setTrailerData] = useState({
     isOpen: false,
     videoKey: null,
     title: "",
   });
 
-  // Actor / Person Filmography Modal state
   const [selectedPersonId, setSelectedPersonId] = useState(null);
 
   useEffect(() => {
@@ -41,6 +49,7 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
       .then((data) => {
         if (!isMounted) return;
         setMovie(data);
+        pushRecentlyViewed({ ...data, media_type: isTv ? "tv" : "movie" });
         setLoading(false);
       })
       .catch((err) => {
@@ -53,13 +62,18 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
     };
   }, [id, isTv]);
 
-  const handlePlayTrailer = async () => {
-    if (!movie) return;
+  const handlePlayTrailer = async (targetMovie = movie) => {
+    if (!targetMovie) return;
+    const targetIsTv = Boolean(
+      targetMovie.first_air_date || targetMovie.name || (targetMovie === movie && isTv)
+    );
     try {
-      let videos = movie.videos?.results || [];
+      let videos = targetMovie.videos?.results || [];
 
       if (!videos.length) {
-        const res = isTv ? await getTvVideos(id) : await getMovieVideos(id);
+        const res = targetIsTv
+          ? await getTvVideos(targetMovie.id)
+          : await getMovieVideos(targetMovie.id);
         videos = res.results || [];
       }
 
@@ -70,14 +84,14 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
       setTrailerData({
         isOpen: true,
         videoKey: trailer ? trailer.key : null,
-        title: movie.title || movie.name || "Trailer",
+        title: targetMovie.title || targetMovie.name || "Trailer",
       });
     } catch (err) {
       console.error("Error opening trailer:", err);
       setTrailerData({
         isOpen: true,
         videoKey: null,
-        title: movie.title || movie.name || "Trailer",
+        title: targetMovie.title || targetMovie.name || "Trailer",
       });
     }
   };
@@ -128,7 +142,9 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
     return h > 0 ? `${h}h ${m}m` : `${m}m`;
   };
 
-  const isFavorite = favorites.some((f) => f.id === movie.id);
+  const favEntry = favorites.find((f) => f.id === movie.id);
+  const isFavorite = Boolean(favEntry);
+  const isWatched = Boolean(favEntry?.watched);
 
   const handleToggleFavorite = () => {
     if (!onAddFavorite || !onRemoveFavorite) return;
@@ -139,17 +155,26 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
     }
   };
 
+  const handleWatchedClick = () => {
+    if (!isFavorite && onAddFavorite) {
+      onAddFavorite({ ...movie, watched: true });
+      return;
+    }
+    if (onToggleWatched) {
+      onToggleWatched(movie.id);
+    }
+  };
+
   const castList = movie.credits?.cast?.slice(0, 10) || [];
+  const similarList = movie.similar?.results || [];
 
   return (
     <div className="details-page">
-      {/* Cinematic Backdrop */}
       <div className="details-hero">
         <img src={backdrop} alt={title} className="details-backdrop-img" />
         <div className="details-backdrop-overlay" />
       </div>
 
-      {/* Main Details Container */}
       <div className="details-container">
         <div className="details-poster-box">
           <img
@@ -175,7 +200,6 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
             <p className="details-tagline">"{movie.tagline}"</p>
           )}
 
-          {/* Clean Meta Row */}
           <div className="details-meta-row">
             <span className="details-rating">
               <StarIcon size={15} color="#e5a916" />
@@ -199,10 +223,9 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
 
             <span className="meta-divider">•</span>
 
-            <span className="quality-pill">{isTv ? "TV" : "HD"}</span>
+            <span className="quality-pill">{isTv ? "TV" : "4K HDR"}</span>
           </div>
 
-          {/* Genres */}
           {movie.genres && movie.genres.length > 0 && (
             <div className="details-genres">
               {movie.genres.map((g) => (
@@ -213,12 +236,11 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
             </div>
           )}
 
-          {/* Actions: Watch Trailer & My List */}
           <div className="details-actions">
             <button
               type="button"
               className="btn-play-action"
-              onClick={handlePlayTrailer}
+              onClick={() => handlePlayTrailer(movie)}
             >
               <PlayIcon size={18} />
               <span>Watch Trailer</span>
@@ -241,15 +263,24 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              className={`btn-secondary ${isWatched ? "btn-watched-active" : ""}`}
+              onClick={handleWatchedClick}
+            >
+              <CheckIcon size={18} />
+              <span>{isWatched ? "Watched" : "Mark Watched"}</span>
+            </button>
           </div>
 
-          {/* Synopsis */}
           <h3 className="details-section-title">Overview</h3>
           <p className="details-overview-text">
             {movie.overview || "No overview available for this title."}
           </p>
 
-          {/* Cast with Click-to-Explore */}
+          <WatchProviders providersData={movie["watch/providers"]} />
+
           {castList.length > 0 && (
             <div className="cast-section">
               <h3 className="details-section-title">
@@ -289,8 +320,30 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
               </div>
             </div>
           )}
+
+          <ReviewsSection
+            tmdbId={Number(id)}
+            mediaType={isTv ? "tv" : "movie"}
+            onRequireAuth={onRequireAuth}
+          />
         </div>
       </div>
+
+      {similarList.length > 0 && (
+        <div className="details-similar-wrap">
+          <MovieRow
+            title="More Like This"
+            movies={similarList}
+            favorites={favorites}
+            onFavToggle={(item) =>
+              favorites.some((f) => f.id === item.id)
+                ? onRemoveFavorite(item.id)
+                : onAddFavorite(item)
+            }
+            onPlayTrailer={handlePlayTrailer}
+          />
+        </div>
+      )}
 
       <TrailerModal
         isOpen={trailerData.isOpen}

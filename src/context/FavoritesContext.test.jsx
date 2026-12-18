@@ -103,10 +103,12 @@ describe("FavoritesContext", () => {
 
     fireEvent.click(screen.getByText("Add"));
     await waitFor(() => {
-      expect(addFavoriteApi).toHaveBeenCalledWith({
-        id: 42,
-        title: "Interstellar",
-      });
+      expect(addFavoriteApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 42,
+          title: "Interstellar",
+        })
+      );
     });
     expect(screen.getByTestId("count")).toHaveTextContent("2");
 

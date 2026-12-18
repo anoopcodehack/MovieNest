@@ -15,6 +15,7 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   favorites    Favorite[]
+  reviews      Review[]
 }
 
 model Favorite {
@@ -29,10 +30,27 @@ model Favorite {
   voteAverage  Float?
   runtime      Int?
   overview     String?
+  watched      Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, tmdbId, mediaType])
   @@index([userId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  tmdbId    Int
+  mediaType String   @default("movie")
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tmdbId, mediaType])
+  @@index([tmdbId, mediaType])
 }

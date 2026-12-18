@@ -105,7 +105,7 @@ router.get("/movie/:id", async (req, res, next) => {
       return res.status(400).json({ error: "Invalid movie ID" });
     }
     const data = await fetchFromTmdb(`/movie/${id}`, {
-      append_to_response: "credits,videos,similar",
+      append_to_response: "credits,videos,similar,watch/providers",
     });
     return res.json(data);
   } catch (err) {
@@ -173,7 +173,7 @@ router.get("/tv/:id", async (req, res, next) => {
       return res.status(400).json({ error: "Invalid TV ID" });
     }
     const data = await fetchFromTmdb(`/tv/${id}`, {
-      append_to_response: "credits,videos,similar",
+      append_to_response: "credits,videos,similar,watch/providers",
     });
     return res.json(data);
   } catch (err) {

@@ -1,28 +1,47 @@
 import { useEffect, useState, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import {
   getTrending,
   getPopular,
   getTopRated,
   getUpcoming,
   searchMovies,
+  discoverMovies,
   getMovieVideos,
 } from "../api/tmdb";
 import MovieRow from "../components/MovieRow";
 import MovieSlider from "../components/MovieSlider";
+import Top10Row from "../components/Top10Row";
 import HeroBanner from "../components/HeroBanner";
 import MovieCard from "../components/MovieCard";
 import TrailerModal from "../components/TrailerModal";
 import { SkeletonHero, SkeletonRow, SkeletonSpinner } from "../components/Loader";
 import { CloseIcon } from "../components/Icons";
+import { getRecentlyViewed, clearRecentlyViewed } from "../utils/recentlyViewed";
+
+const QUICK_GENRES = [
+  { id: "", label: "All Spotlight" },
+  { id: "28", label: "Action" },
+  { id: "878", label: "Sci-Fi" },
+  { id: "53", label: "Thriller" },
+  { id: "35", label: "Comedy" },
+  { id: "27", label: "Horror" },
+  { id: "16", label: "Animation" },
+  { id: "18", label: "Drama" },
+];
 
 function Home({ favorites = [], onAddFavorite, onRemoveFavorite }) {
   const [trending, setTrending] = useState([]);
   const [popular, setPopular] = useState([]);
   const [topRated, setTopRated] = useState([]);
   const [upcoming, setUpcoming] = useState([]);
+  const [recentTitles, setRecentTitles] = useState(() => getRecentlyViewed());
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadError, setLoadError] = useState("");
+
+  const [selectedQuickGenre, setSelectedQuickGenre] = useState("");
+  const [genreMovies, setGenreMovies] = useState([]);
+  const [genreLoading, setGenreLoading] = useState(false);
 
   const [popularPage, setPopularPage] = useState(1);
   const [popularLoading, setPopularLoading] = useState(false);
@@ -97,6 +116,33 @@ function Home({ favorites = [], onAddFavorite, onRemoveFavorite }) {
       isMounted = false;
     };
   }, [fetchInitialCatalog]);
+
+  // Quick Genre Pill discovery
+  useEffect(() => {
+    if (!selectedQuickGenre) {
+      setGenreMovies([]);
+      setGenreLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+    setGenreLoading(true);
+
+    discoverMovies({ genreId: selectedQuickGenre, sortBy: "popularity.desc", page: 1 })
+      .then((data) => {
+        if (isMounted) {
+          setGenreMovies(data.results || []);
+          setGenreLoading(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setGenreLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedQuickGenre]);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -296,21 +342,84 @@ function Home({ favorites = [], onAddFavorite, onRemoveFavorite }) {
     );
   }
 
-  const featuredMovie = trending.length > 0 ? trending[0] : popular[0];
-  const isFeaturedFav = featuredMovie
-    ? favorites.some((f) => f.id === featuredMovie.id)
-    : false;
+  const featuredList = trending.length > 0 ? trending : popular;
+  const activeGenreObj = QUICK_GENRES.find((g) => g.id === selectedQuickGenre);
 
   return (
     <main>
-      {featuredMovie && (
-        <HeroBanner
-          movie={featuredMovie}
-          isFav={isFeaturedFav}
-          onFavToggle={handleFavToggle}
-          onPlayTrailer={handlePlayTrailer}
-        />
+      <HeroBanner
+        movies={featuredList}
+        favorites={favorites}
+        onFavToggle={handleFavToggle}
+        onPlayTrailer={handlePlayTrailer}
+      />
+
+      {/* Quick Vibe / Genre Bar */}
+      <div className="quick-genre-bar">
+        <div className="quick-genre-pills">
+          {QUICK_GENRES.map((g) => (
+            <button
+              key={g.id || "all"}
+              type="button"
+              className={`quick-genre-pill ${selectedQuickGenre === g.id ? "active" : ""}`}
+              onClick={() => setSelectedQuickGenre(g.id)}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+        <Link to="/roulette" className="quick-roulette-cta">
+          🎲 Mood Roulette
+        </Link>
+      </div>
+
+      {/* Selected Quick Genre Row */}
+      {selectedQuickGenre && (
+        <div className="quick-genre-results">
+          {genreLoading ? (
+            <SkeletonRow count={6} />
+          ) : (
+            <MovieRow
+              title={`Top ${activeGenreObj?.label || ""} Picks`}
+              movies={genreMovies}
+              favorites={favorites}
+              onFavToggle={handleFavToggle}
+              onPlayTrailer={handlePlayTrailer}
+            />
+          )}
+        </div>
       )}
+
+      {/* Recently Viewed History */}
+      {recentTitles.length > 0 && (
+        <div className="recent-section">
+          <div className="recent-clear-wrap">
+            <button
+              type="button"
+              className="recent-clear-btn"
+              onClick={() => setRecentTitles(clearRecentlyViewed())}
+            >
+              Clear History
+            </button>
+          </div>
+          <MovieRow
+            title="Recently Viewed"
+            movies={recentTitles}
+            favorites={favorites}
+            onFavToggle={handleFavToggle}
+            onPlayTrailer={handlePlayTrailer}
+          />
+        </div>
+      )}
+
+      {/* Top 10 Ranked Today */}
+      <Top10Row
+        title="Movies Today"
+        movies={trending}
+        favorites={favorites}
+        onFavToggle={handleFavToggle}
+        onPlayTrailer={handlePlayTrailer}
+      />
 
       <div id="trending">
         <MovieSlider
