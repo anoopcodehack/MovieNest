@@ -1,72 +1,66 @@
-const API_KEY = process.env.REACT_APP_TMDB_KEY;
-const BASE_URL = "https://api.themoviedb.org/3";
+import { apiFetch } from "./client";
 
-const fetchTMDB = async (url) => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("TMDB fetch failed");
-  return res.json();
-};
+/* ================= Movies API (Proxied via Backend) ================= */
+export const getTrending = (options) =>
+  apiFetch("/api/tmdb/trending/movie", options);
 
-/* ================= Movies API ================= */
-export const getTrending = () =>
-  fetchTMDB(`${BASE_URL}/trending/movie/week?api_key=${API_KEY}`);
+export const getPopular = (page = 1, options) =>
+  apiFetch(`/api/tmdb/movie/popular?page=${page}`, options);
 
-export const getPopular = (page = 1) =>
-  fetchTMDB(`${BASE_URL}/movie/popular?api_key=${API_KEY}&page=${page}`);
+export const getTopRated = (options) =>
+  apiFetch("/api/tmdb/movie/top-rated", options);
 
-export const getTopRated = () =>
-  fetchTMDB(`${BASE_URL}/movie/top_rated?api_key=${API_KEY}`);
+export const getUpcoming = (options) =>
+  apiFetch("/api/tmdb/movie/upcoming", options);
 
-export const getUpcoming = () =>
-  fetchTMDB(`${BASE_URL}/movie/upcoming?api_key=${API_KEY}`);
-
-export const searchMovies = (query) =>
-  fetchTMDB(
-    `${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encodeURIComponent(query)}`
+export const searchMovies = (query, page = 1, options) =>
+  apiFetch(
+    `/api/tmdb/search?query=${encodeURIComponent(query)}&page=${page}`,
+    options
   );
 
-export const getMovieDetails = (id) =>
-  fetchTMDB(
-    `${BASE_URL}/movie/${id}?api_key=${API_KEY}&append_to_response=credits,videos,similar`
-  );
+export const getMovieDetails = (id, options) =>
+  apiFetch(`/api/tmdb/movie/${id}`, options);
 
-export const getMovieVideos = (id) =>
-  fetchTMDB(`${BASE_URL}/movie/${id}/videos?api_key=${API_KEY}`);
+export const getMovieVideos = (id, options) =>
+  apiFetch(`/api/tmdb/movie/${id}/videos`, options);
 
 /* ================= TV Series API ================= */
-export const getTrendingTv = () =>
-  fetchTMDB(`${BASE_URL}/trending/tv/week?api_key=${API_KEY}`);
+export const getTrendingTv = (options) =>
+  apiFetch("/api/tmdb/trending/tv", options);
 
-export const getPopularTv = (page = 1) =>
-  fetchTMDB(`${BASE_URL}/tv/popular?api_key=${API_KEY}&page=${page}`);
+export const getPopularTv = (page = 1, options) =>
+  apiFetch(`/api/tmdb/tv/popular?page=${page}`, options);
 
-export const getTopRatedTv = () =>
-  fetchTMDB(`${BASE_URL}/tv/top_rated?api_key=${API_KEY}`);
+export const getTopRatedTv = (options) =>
+  apiFetch("/api/tmdb/tv/top-rated", options);
 
-export const getOnTheAirTv = () =>
-  fetchTMDB(`${BASE_URL}/tv/on_the_air?api_key=${API_KEY}`);
+export const getOnTheAirTv = (options) =>
+  apiFetch("/api/tmdb/tv/on-the-air", options);
 
-export const getTvVideos = (id) =>
-  fetchTMDB(`${BASE_URL}/tv/${id}/videos?api_key=${API_KEY}`);
+export const getTvDetails = (id, options) =>
+  apiFetch(`/api/tmdb/tv/${id}`, options);
+
+export const getTvVideos = (id, options) =>
+  apiFetch(`/api/tmdb/tv/${id}/videos`, options);
 
 /* ================= People / Cast API ================= */
-export const getPersonDetails = (id) =>
-  fetchTMDB(
-    `${BASE_URL}/person/${id}?api_key=${API_KEY}&append_to_response=movie_credits`
-  );
+export const getPersonDetails = (id, options) =>
+  apiFetch(`/api/tmdb/person/${id}`, options);
 
 /* ================= Discover & Genres API ================= */
-export const getGenres = () =>
-  fetchTMDB(`${BASE_URL}/genre/movie/list?api_key=${API_KEY}`);
+export const getGenres = (options) =>
+  apiFetch("/api/tmdb/genres", options);
 
-export const discoverMovies = ({
-  genreId = "",
-  sortBy = "popularity.desc",
-  year = "",
-  page = 1,
-} = {}) => {
-  let url = `${BASE_URL}/discover/movie?api_key=${API_KEY}&sort_by=${sortBy}&page=${page}`;
-  if (genreId) url += `&with_genres=${genreId}`;
-  if (year) url += `&primary_release_year=${year}`;
-  return fetchTMDB(url);
+export const discoverMovies = (
+  { genreId = "", sortBy = "popularity.desc", year = "", page = 1 } = {},
+  options
+) => {
+  const params = new URLSearchParams({
+    sortBy,
+    page: String(page),
+  });
+  if (genreId) params.set("genreId", String(genreId));
+  if (year) params.set("year", String(year));
+  return apiFetch(`/api/tmdb/discover/movie?${params.toString()}`, options);
 };

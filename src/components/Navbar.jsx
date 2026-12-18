@@ -3,8 +3,10 @@ import { useState, useEffect } from "react";
 import { getTheme, setTheme } from "../utils/theme";
 import useDebounce from "../hooks/useDebounce";
 import { SearchIcon, CloseIcon, SunIcon, MoonIcon } from "./Icons";
+import { useAuth } from "../context/AuthContext";
 
-function Navbar({ favoritesCount = 0, onOpenCmd }) {
+function Navbar({ favoritesCount = 0, onOpenCmd, onOpenAuth }) {
+  const { user, logout } = useAuth();
   const [theme, setThemeState] = useState(getTheme());
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState(searchParams.get("q") || "");
@@ -154,6 +156,31 @@ function Navbar({ favoritesCount = 0, onOpenCmd }) {
         >
           {theme === "dark" ? <SunIcon size={18} /> : <MoonIcon size={18} />}
         </button>
+
+        {user ? (
+          <div className="nav-auth-user">
+            <span className="nav-user-badge" title={user.email}>
+              {user.name}
+            </span>
+            <button
+              type="button"
+              className="nav-auth-btn"
+              onClick={logout}
+            >
+              Sign Out
+            </button>
+          </div>
+        ) : (
+          onOpenAuth && (
+            <button
+              type="button"
+              className="nav-auth-btn nav-auth-signin"
+              onClick={onOpenAuth}
+            >
+              Sign In
+            </button>
+          )
+        )}
       </div>
     </nav>
   );

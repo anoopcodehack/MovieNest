@@ -1,0 +1,33 @@
+{
+  "name": "movienest-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express + Prisma + PostgreSQL backend proxy and auth/watchlist API for MovieNest",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js",
+    "test": "jest --runInBand",
+    "prisma:generate": "node scripts/prisma-run.js generate",
+    "prisma:migrate": "node scripts/prisma-run.js migrate dev",
+    "prisma:deploy": "node scripts/prisma-run.js migrate deploy"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0",
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.9",
+    "prisma": "^6.6.0",
+    "supertest": "^7.0.0"
+  }
+}

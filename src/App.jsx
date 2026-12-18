@@ -9,23 +9,14 @@ import MovieDetails from "./pages/MovieDetails";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import CommandPalette from "./components/CommandPalette";
+import AuthModal from "./components/AuthModal";
+import { useFavorites } from "./context/FavoritesContext";
 import "./App.css";
 
 function App() {
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      const stored = localStorage.getItem("favorites");
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
+  const { favorites, addFavorite, removeFavorite } = useFavorites();
   const [isCmdOpen, setIsCmdOpen] = useState(false);
-
-  useEffect(() => {
-    localStorage.setItem("favorites", JSON.stringify(favorites));
-  }, [favorites]);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   // Global Ctrl+K / Cmd+K Command Palette Shortcut listener
   useEffect(() => {
@@ -40,23 +31,13 @@ function App() {
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, []);
 
-  const addFavorite = (item) => {
-    setFavorites((prev) => {
-      if (prev.some((f) => f.id === item.id)) return prev;
-      return [...prev, item];
-    });
-  };
-
-  const removeFavorite = (id) => {
-    setFavorites((prev) => prev.filter((m) => m.id !== id));
-  };
-
   return (
     <BrowserRouter>
       <div className="app-container">
         <Navbar
           favoritesCount={favorites.length}
           onOpenCmd={() => setIsCmdOpen(true)}
+          onOpenAuth={() => setIsAuthOpen(true)}
         />
 
         <div className="main-content">
@@ -133,6 +114,11 @@ function App() {
         <CommandPalette
           isOpen={isCmdOpen}
           onClose={() => setIsCmdOpen(false)}
+        />
+
+        <AuthModal
+          isOpen={isAuthOpen}
+          onClose={() => setIsAuthOpen(false)}
         />
       </div>
     </BrowserRouter>

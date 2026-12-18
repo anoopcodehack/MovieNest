@@ -1,6 +1,6 @@
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { getMovieDetails, getTvVideos, getMovieVideos } from "../api/tmdb";
+import { getMovieDetails, getTvDetails, getTvVideos, getMovieVideos } from "../api/tmdb";
 import {
   StarIcon,
   ClockIcon,
@@ -36,7 +36,8 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
     let isMounted = true;
     setLoading(true);
 
-    getMovieDetails(id)
+    const detailsRequest = isTv ? getTvDetails(id) : getMovieDetails(id);
+    detailsRequest
       .then((data) => {
         if (!isMounted) return;
         setMovie(data);
@@ -50,7 +51,7 @@ function MovieDetails({ favorites = [], onAddFavorite, onRemoveFavorite }) {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, isTv]);
 
   const handlePlayTrailer = async () => {
     if (!movie) return;

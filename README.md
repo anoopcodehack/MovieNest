@@ -233,22 +233,32 @@ All external HTTP calls are routed through `src/api/tmdb.js` using a pre-configu
 1. **Clone the repository**:
    ```bash
    git clone https://github.com/anoopcodehack/MovieNest.git
-   cd MovieNest/movienest
+   cd MovieNest
    ```
 
-2. **Install project dependencies**:
+2. **Install frontend and backend dependencies**:
    ```bash
    npm install
+   npm --prefix server install
    ```
 
 3. **Configure Environment Variables**:
-   Create a `.env` file in the `movienest` directory:
-   ```env
-   REACT_APP_TMDB_KEY=your_actual_tmdb_api_key_here
+   Create a single `.env` file in the project root (`movienest/.env`, gitignored):
+   - Backend-only vars: `PORT`, `NODE_ENV`, `CLIENT_ORIGIN`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `TMDB_API_KEY` (never prefixed with `REACT_APP_`, so Create React App never bundles them into browser JS).
+   - Optional frontend var: `REACT_APP_API_URL` (leave empty locally to use the `package.json` proxy to `http://localhost:5000`).
+
+4. **Generate Prisma client & run database migrations**:
+   ```bash
+   npm --prefix server run prisma:generate
+   npm --prefix server run prisma:migrate
    ```
 
-4. **Start the local development server**:
+5. **Start both servers**:
    ```bash
+   # Terminal 1 — Express + Prisma API server (http://localhost:5000)
+   npm --prefix server run dev
+
+   # Terminal 2 — React frontend (http://localhost:3000)
    npm start
    ```
    Navigate to [http://localhost:3000](http://localhost:3000) in your web browser.
@@ -257,16 +267,16 @@ All external HTTP calls are routed through `src/api/tmdb.js` using a pre-configu
 
 ## Automated Testing
 
-MovieNest includes unit tests targeting data persistence and utility functions. Tests are executed via Jest and React Testing Library:
+MovieNest includes automated tests for both the React frontend (Jest + React Testing Library) and the Express + Prisma backend (Jest + Supertest), plus a GitHub Actions CI workflow (`.github/workflows/ci.yml`):
 
 ```bash
-# Execute test suite once
+# Frontend tests
 npm test -- --watchAll=false
 
-# Execute test suite with watch mode enabled
-npm test
+# Backend API tests (auth, favorites sync, TMDB proxy & caching)
+npm --prefix server test
 
-# Generate test coverage report
+# Generate frontend coverage report
 npm test -- --coverage --watchAll=false
 ```
 
