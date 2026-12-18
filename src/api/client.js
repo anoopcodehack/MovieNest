@@ -24,6 +24,7 @@ export async function apiFetch(path, options = {}) {
   if (!response.ok) {
     const error = new Error(data?.error || `Request failed (${response.status})`);
     error.status = response.status;
+    error.code = data?.code;
     throw error;
   }
 

@@ -1,20 +1,28 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { CloseIcon } from "./Icons";
+
+function deriveNameFromEmail(emailAddress) {
+  const prefix = String(emailAddress || "").split("@")[0].replace(/[^a-zA-Z0-9 _.-]/g, "").trim();
+  return prefix.length >= 2 ? prefix.slice(0, 40) : "MovieNest User";
+}
 
 function AuthModal({ isOpen, onClose }) {
   const { login, register } = useAuth();
+  const { showToast } = useToast();
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [canQuickRegister, setCanQuickRegister] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setError("");
-      setPassword("");
+      setCanQuickRegister(false);
     }
   }, [isOpen, mode]);
 
@@ -23,17 +31,54 @@ function AuthModal({ isOpen, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setCanQuickRegister(false);
     setSubmitting(true);
 
     try {
       if (mode === "register") {
-        await register({ name, email, password });
+        const user = await register({
+          name: name.trim() || deriveNameFromEmail(email),
+          email: email.trim(),
+          password,
+        });
+        showToast(`Welcome to MovieNest, ${user.name}!`, { type: "success" });
       } else {
-        await login({ email, password });
+        const user = await login({ email: email.trim(), password });
+        showToast(`Signed in as ${user.name}`, { type: "success" });
       }
+      setPassword("");
       onClose();
     } catch (err) {
       setError(err.message || "Authentication failed");
+      if (mode === "login" && (err.code === "USER_NOT_FOUND" || err.status === 404)) {
+        setCanQuickRegister(true);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleQuickCreate = async () => {
+    if (password.length < 6) {
+      setMode("register");
+      setError("Please enter a password of at least 6 characters to create your account.");
+      setCanQuickRegister(false);
+      return;
+    }
+
+    setError("");
+    setSubmitting(true);
+    try {
+      const user = await register({
+        name: name.trim() || deriveNameFromEmail(email),
+        email: email.trim(),
+        password,
+      });
+      showToast(`Account created! Welcome, ${user.name}!`, { type: "success" });
+      setPassword("");
+      onClose();
+    } catch (err) {
+      setError(err.message || "Could not create account");
     } finally {
       setSubmitting(false);
     }
@@ -54,7 +99,7 @@ function AuthModal({ isOpen, onClose }) {
               {mode === "login" ? "Sign In to MovieNest" : "Create Account"}
             </h2>
             <p className="auth-modal-subtitle">
-              Sync your watchlist across devices with PostgreSQL cloud storage.
+              Use any valid email to sync your watchlist & reviews in Neon PostgreSQL.
             </p>
           </div>
           <button
@@ -122,7 +167,22 @@ function AuthModal({ isOpen, onClose }) {
             />
           </label>
 
-          {error && <div className="auth-error">{error}</div>}
+          {error && (
+            <div className="auth-error">
+              <div>{error}</div>
+              {canQuickRegister && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ marginTop: 10, width: "100%", justifyContent: "center" }}
+                  onClick={handleQuickCreate}
+                  disabled={submitting}
+                >
+                  Create & Sign In with {email.trim() || "This Email"}
+                </button>
+              )}
+            </div>
+          )}
 
           <button
             type="submit"

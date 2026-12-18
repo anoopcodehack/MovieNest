@@ -96,6 +96,18 @@ describe("Auth & Health API", () => {
     expect(meRes.body.user.id).toBe("user_1");
   });
 
+  test("POST /api/auth/login returns 404 USER_NOT_FOUND for unregistered email", async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+
+    const res = await request(app).post("/api/auth/login").send({
+      email: "newuser@example.com",
+      password: "secret123",
+    });
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("USER_NOT_FOUND");
+  });
+
   test("POST /api/auth/login rejects invalid password", async () => {
     const passwordHash = await bcrypt.hash("secret123", 10);
     prisma.user.findUnique.mockResolvedValue({
