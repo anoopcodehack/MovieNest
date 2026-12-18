@@ -1,10 +1,10 @@
 {
-  "installCommand": "npm install && npm --prefix server install && npm --prefix server run prisma:generate",
+  "installCommand": "npm install && npm --prefix server ci && npm --prefix server run prisma:generate",
   "buildCommand": "npm run build",
   "outputDirectory": "build",
   "functions": {
     "api/[...path].js": {
-      "includeFiles": "server/**"
+      "includeFiles": "server/node_modules/.prisma/client/**"
     }
   },
   "rewrites": [
