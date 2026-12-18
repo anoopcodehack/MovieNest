@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" width="520" height="120" role="img" aria-label="MovieNest Logo">
+  <defs>
+    <linearGradient id="mn-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#181818" />
+      <stop offset="100%" stop-color="#0d0d0d" />
+    </linearGradient>
+    <linearGradient id="mn-red" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff1f2d" />
+      <stop offset="100%" stop-color="#b80710" />
+    </linearGradient>
+  </defs>
+
+  <!-- Card backdrop so wordmark stays crisp on both light and dark GitHub themes -->
+  <rect x="2" y="2" width="516" height="116" rx="16" fill="url(#mn-bg)" stroke="#2f2f2f" stroke-width="2" />
+
+  <!-- Cinema Emblem -->
+  <rect x="26" y="24" width="72" height="72" rx="14" fill="url(#mn-red)" />
+  <!-- Film sprocket accents -->
+  <rect x="33" y="32" width="7" height="7" rx="1.5" fill="#141414" opacity="0.55" />
+  <rect x="33" y="56.5" width="7" height="7" rx="1.5" fill="#141414" opacity="0.55" />
+  <rect x="33" y="81" width="7" height="7" rx="1.5" fill="#141414" opacity="0.55" />
+  <rect x="84" y="32" width="7" height="7" rx="1.5" fill="#141414" opacity="0.55" />
+  <rect x="84" y="56.5" width="7" height="7" rx="1.5" fill="#141414" opacity="0.55" />
+  <rect x="84" y="81" width="7" height="7" rx="1.5" fill="#141414" opacity="0.55" />
+  <!-- Play icon -->
+  <polygon points="53,43 53,77 78,60" fill="#ffffff" />
+
+  <!-- Wordmark -->
+  <text x="118" y="65" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="3.5" fill="#ffffff">
+    MOVIE<tspan fill="#e50914">NEST</tspan>
+  </text>
+  <text x="120" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" letter-spacing="2.8" fill="#9a9a9a">
+    FULL-STACK STREAMING DISCOVERY
+  </text>
+</svg>

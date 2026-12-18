@@ -1,10 +1,14 @@
-# MovieNest
+<div align="center">
+  <img src="./public/movienest-logo.svg" alt="MovieNest Logo" width="460" />
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg?style=flat-square)](https://github.com/anoopcodehack/MovieNest)
-[![React](https://img.shields.io/badge/React-19.2.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
-[![React Router](https://img.shields.io/badge/React_Router-v7.11.0-CA4245?style=flat-square&logo=reactrouter&logoColor=white)](https://reactrouter.com)
-[![Code Style](https://img.shields.io/badge/code_style-standard-blue.svg?style=flat-square)](https://github.com/anoopcodehack/MovieNest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+  # MovieNest
+
+  [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg?style=flat-square)](https://github.com/anoopcodehack/MovieNest)
+  [![React](https://img.shields.io/badge/React-19.2.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+  [![React Router](https://img.shields.io/badge/React_Router-v7.11.0-CA4245?style=flat-square&logo=reactrouter&logoColor=white)](https://reactrouter.com)
+  [![Code Style](https://img.shields.io/badge/code_style-standard-blue.svg?style=flat-square)](https://github.com/anoopcodehack/MovieNest)
+  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+</div>
 
 MovieNest is a production-grade entertainment discovery and media catalog web platform built with React 19, React Router v7, and The Movie Database (TMDB) REST API. Designed with an obsidian streaming design system, the application delivers client-side state synchronization, sub-millisecond keyboard navigation, GPU-accelerated 3D card tilt physics, and analytical queue evaluation.
 
