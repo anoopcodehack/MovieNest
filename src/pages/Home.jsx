@@ -22,6 +22,7 @@ function Home({ favorites = [], onAddFavorite, onRemoveFavorite }) {
   const [topRated, setTopRated] = useState([]);
   const [upcoming, setUpcoming] = useState([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const [popularPage, setPopularPage] = useState(1);
   const [popularLoading, setPopularLoading] = useState(false);
@@ -42,39 +43,60 @@ function Home({ favorites = [], onAddFavorite, onRemoveFavorite }) {
     isTv: false,
   });
 
-  useEffect(() => {
-    let isMounted = true;
+  const fetchInitialCatalog = useCallback(() => {
     setLoadingInitial(true);
+    setLoadError("");
 
-    Promise.allSettled([
+    return Promise.allSettled([
       getTrending(),
       getPopular(1),
       getTopRated(),
       getUpcoming(),
-    ]).then(([trendingRes, popularRes, topRatedRes, upcomingRes]) => {
-      if (!isMounted) return;
+    ]);
+  }, []);
 
-      if (trendingRes.status === "fulfilled") {
-        setTrending(trendingRes.value.results || []);
-      }
-      if (popularRes.status === "fulfilled") {
-        setPopular(popularRes.value.results || []);
-        setPopularPage(2);
-      }
-      if (topRatedRes.status === "fulfilled") {
-        setTopRated(topRatedRes.value.results || []);
-      }
-      if (upcomingRes.status === "fulfilled") {
-        setUpcoming(upcomingRes.value.results || []);
-      }
+  useEffect(() => {
+    let isMounted = true;
 
-      setLoadingInitial(false);
-    });
+    fetchInitialCatalog().then(
+      ([trendingRes, popularRes, topRatedRes, upcomingRes]) => {
+        if (!isMounted) return;
+
+        const anySuccess = [
+          trendingRes,
+          popularRes,
+          topRatedRes,
+          upcomingRes,
+        ].some((r) => r.status === "fulfilled");
+
+        if (trendingRes.status === "fulfilled") {
+          setTrending(trendingRes.value.results || []);
+        }
+        if (popularRes.status === "fulfilled") {
+          setPopular(popularRes.value.results || []);
+          setPopularPage(2);
+        }
+        if (topRatedRes.status === "fulfilled") {
+          setTopRated(topRatedRes.value.results || []);
+        }
+        if (upcomingRes.status === "fulfilled") {
+          setUpcoming(upcomingRes.value.results || []);
+        }
+
+        if (!anySuccess) {
+          setLoadError(
+            "Unable to load catalog. Ensure the backend API server is running and TMDB_API_KEY is configured."
+          );
+        }
+
+        setLoadingInitial(false);
+      }
+    );
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [fetchInitialCatalog]);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -254,6 +276,22 @@ function Home({ favorites = [], onAddFavorite, onRemoveFavorite }) {
         <SkeletonHero />
         <SkeletonRow count={6} />
         <SkeletonRow count={6} />
+      </main>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main className="empty-state" style={{ minHeight: "65vh" }}>
+        <h3>Catalog Unavailable</h3>
+        <p>{loadError}</p>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => window.location.reload()}
+        >
+          Retry
+        </button>
       </main>
     );
   }

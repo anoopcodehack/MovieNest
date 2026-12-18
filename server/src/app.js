@@ -9,13 +9,35 @@ const favoritesRoutes = require("./routes/favorites");
 const tmdbRoutes = require("./routes/tmdb");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
+function getAllowedOrigins() {
+  const origins = new Set(["http://localhost:3000"]);
+  if (process.env.CLIENT_ORIGIN) {
+    process.env.CLIENT_ORIGIN.split(",")
+      .map((o) => o.trim())
+      .filter(Boolean)
+      .forEach((o) => origins.add(o));
+  }
+  if (process.env.VERCEL_URL) {
+    origins.add(`https://${process.env.VERCEL_URL}`);
+  }
+  return origins;
+}
+
 function createApp() {
   const app = express();
+  app.set("trust proxy", 1);
+
+  const allowedOrigins = getAllowedOrigins();
 
   app.use(helmet());
   app.use(
     cors({
-      origin: process.env.CLIENT_ORIGIN || "http://localhost:3000",
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.has(origin) || origin.endsWith(".vercel.app")) {
+          return callback(null, true);
+        }
+        return callback(new Error("Not allowed by CORS"));
+      },
       credentials: true,
     })
   );
