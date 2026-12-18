@@ -103,9 +103,11 @@ function Home({ favorites = [], onAddFavorite, onRemoveFavorite }) {
         }
 
         if (!anySuccess) {
-          setLoadError(
-            "Unable to load catalog. Ensure the backend API server is running and TMDB_API_KEY is configured."
-          );
+          const reason =
+            trendingRes.reason?.message ||
+            popularRes.reason?.message ||
+            "Unable to load catalog. Ensure the backend API server is running and TMDB_API_KEY is configured.";
+          setLoadError(reason);
         }
 
         setLoadingInitial(false);
